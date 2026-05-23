@@ -52,6 +52,7 @@ export default function ChatWindow({ chatId: chatIdProp, userId, onBack }) {
     const [editingId, setEditingId] = useState(null);
     const [editDraft, setEditDraft] = useState('');
     const [showInfoPanel, setShowInfoPanel] = useState(false);
+    const [showHeaderMenu, setShowHeaderMenu] = useState(false);
     const [showScrollBtn, setShowScrollBtn] = useState(false);
     const [copiedId, setCopiedId] = useState(null);
     const [firstUnreadId, setFirstUnreadId] = useState(null);
@@ -682,15 +683,67 @@ export default function ChatWindow({ chatId: chatIdProp, userId, onBack }) {
                     >
                         <Info size={20} />
                     </button>
-                    <button
-                        className="p-2 rounded-full transition-all duration-200"
-                        style={{ color: 'var(--color-muted-text)' }}
-                        title="More options"
-                        onMouseEnter={e => e.currentTarget.style.backgroundColor = 'var(--color-surface-hover)'}
-                        onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
-                    >
-                        <MoreVertical size={20} />
-                    </button>
+                    <div className="relative">
+                        <button
+                            onClick={() => setShowHeaderMenu(prev => !prev)}
+                            className="p-2 rounded-full transition-all duration-200"
+                            style={{ color: showHeaderMenu ? '#6366f1' : 'var(--color-muted-text)', backgroundColor: showHeaderMenu ? 'var(--color-surface-hover)' : 'transparent' }}
+                            title="More options"
+                            aria-haspopup="menu"
+                            aria-expanded={showHeaderMenu}
+                            onMouseEnter={e => { if (!showHeaderMenu) e.currentTarget.style.backgroundColor = 'var(--color-surface-hover)'; }}
+                            onMouseLeave={e => { if (!showHeaderMenu) e.currentTarget.style.backgroundColor = 'transparent'; }}
+                        >
+                            <MoreVertical size={20} />
+                        </button>
+
+                        {showHeaderMenu && (
+                            <>
+                                <div
+                                    className="fixed inset-0 z-40"
+                                    onClick={() => setShowHeaderMenu(false)}
+                                />
+                                <div
+                                    className="absolute right-0 top-12 w-56 rounded-2xl shadow-2xl py-2 z-50 overflow-hidden"
+                                    style={{
+                                        backgroundColor: 'var(--color-surface)',
+                                        border: '1px solid var(--color-border)',
+                                        backdropFilter: 'blur(12px)',
+                                        animation: 'dropdownIn 0.15s ease-out',
+                                    }}
+                                    onClick={(e) => e.stopPropagation()}
+                                >
+                                    <button
+                                        onClick={() => { setShowHeaderMenu(false); setShowInfoPanel(true); }}
+                                        className="w-full px-4 py-2.5 flex items-center gap-3 text-sm transition-colors"
+                                        style={{ color: 'var(--color-primary-text)' }}
+                                        onMouseEnter={e => e.currentTarget.style.backgroundColor = 'var(--color-surface-hover)'}
+                                        onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
+                                    >
+                                        <Info size={14} /> View info panel
+                                    </button>
+                                    <button
+                                        onClick={() => { setShowHeaderMenu(false); setShowInfoPanel(true); }}
+                                        className="w-full px-4 py-2.5 flex items-center gap-3 text-sm transition-colors"
+                                        style={{ color: 'var(--color-primary-text)' }}
+                                        onMouseEnter={e => e.currentTarget.style.backgroundColor = 'var(--color-surface-hover)'}
+                                        onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
+                                    >
+                                        <BellOff size={14} /> Mute notifications
+                                    </button>
+                                    <button
+                                        onClick={() => { setShowHeaderMenu(false); setShowInfoPanel(true); }}
+                                        className="w-full px-4 py-2.5 flex items-center gap-3 text-sm transition-colors"
+                                        style={{ color: '#ef4444' }}
+                                        onMouseEnter={e => e.currentTarget.style.backgroundColor = 'rgba(239,68,68,0.06)'}
+                                        onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
+                                    >
+                                        <ShieldOff size={14} /> Block or report
+                                    </button>
+                                </div>
+                            </>
+                        )}
+                    </div>
                 </div>
             </div>
 
@@ -1027,7 +1080,11 @@ export default function ChatWindow({ chatId: chatIdProp, userId, onBack }) {
                                         {/* Hover action button */}
                                         {canActOn && !isEditing && (
                                             <button
-                                                onClick={() => setActionMenuId(actionMenuId === message.id ? null : message.id)}
+                                                onPointerDown={(e) => e.stopPropagation()}
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setActionMenuId(actionMenuId === message.id ? null : message.id);
+                                                }}
                                                 className="absolute top-1 -left-9 p-1.5 rounded-full opacity-0 group-hover:opacity-100 transition-all z-10"
                                                 style={{
                                                     backgroundColor: 'var(--color-surface)',
@@ -1044,6 +1101,8 @@ export default function ChatWindow({ chatId: chatIdProp, userId, onBack }) {
                                         {/* Dropdown */}
                                         {canActOn && actionMenuId === message.id && (
                                             <div
+                                                onPointerDown={(e) => e.stopPropagation()}
+                                                onClick={(e) => e.stopPropagation()}
                                                 className="absolute z-30 right-0 top-9 rounded-2xl shadow-2xl overflow-hidden"
                                                 style={{
                                                     backgroundColor: 'var(--color-surface)',
