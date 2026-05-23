@@ -103,9 +103,18 @@ export default function Messages() {
         }
     }, [page, token]);
 
-    // Fetch chats on mount and when page changes
+    // Fetch chats on mount and keep the list fresh while messaging
     useEffect(() => {
         fetchChats();
+
+        const handleFocus = () => fetchChats();
+        window.addEventListener('focus', handleFocus);
+
+        const intervalId = setInterval(fetchChats, 10000);
+        return () => {
+            window.removeEventListener('focus', handleFocus);
+            clearInterval(intervalId);
+        };
     }, [fetchChats]);
 
     // Listen to WebSocket events and update the chat list without full refetches
@@ -114,13 +123,13 @@ export default function Messages() {
             const data = event.detail;
 
             if (data.type === 'new_message') {
-                const chatId = data.chat_id;
+                const chatId = Number(data.chat_id);
                 const msg = data.message;
+                fetchChats();
                 setChats(prev => {
                     const idx = prev.findIndex(c => c.id === chatId);
                     if (idx === -1) {
                         // First message in a brand-new conversation — need the full ChatOut shape
-                        fetchChats();
                         return prev;
                     }
                     const isActive = selectedChatIdRef.current === chatId;

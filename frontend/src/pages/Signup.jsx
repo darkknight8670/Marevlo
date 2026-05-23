@@ -7,7 +7,7 @@ const API = import.meta.env.VITE_API_URL;
 
 export default function Signup({ onLogin, onSignupSuccess }) {
     const [formData, setFormData] = useState({
-        name: '',
+        username: '',
         email: '',
         password: '',
         confirmPassword: ''
@@ -23,6 +23,10 @@ export default function Signup({ onLogin, onSignupSuccess }) {
         if (/[0-9]/.test(password)) strength++;
         if (/[^A-Za-z0-9]/.test(password)) strength++;
         return strength;
+    };
+
+    const sanitizeUsername = (value) => {
+        return value.trim().replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_]/g, '');
     };
 
     const handleChange = (e) => {
@@ -47,20 +51,36 @@ export default function Signup({ onLogin, onSignupSuccess }) {
             return;
         }
 
+        const username = sanitizeUsername(formData.username);
+        if (username.length < 3) {
+            setPasswordError('Username must be at least 3 characters long and may only include letters, numbers, and underscores.');
+            return;
+        }
+
         try {
             const response = await fetch(`${API}/auth/signup`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     email: formData.email,
-                    username: formData.name || (formData.email ? formData.email.split('@')[0] : ''),
+                    username,
                     password: formData.password,
                 }),
             });
 
             if (!response.ok) {
                 const errData = await response.json().catch(() => ({}));
-                throw new Error(errData.detail || 'Registration failed');
+                let message = 'Registration failed';
+                if (errData.detail) {
+                    if (typeof errData.detail === 'string') {
+                        message = errData.detail;
+                    } else if (Array.isArray(errData.detail)) {
+                        message = errData.detail.map((err) => err.msg || err.type || JSON.stringify(err)).join('; ');
+                    } else {
+                        message = JSON.stringify(errData.detail);
+                    }
+                }
+                throw new Error(message);
             }
 
             const userData = await response.json();
@@ -156,19 +176,19 @@ export default function Signup({ onLogin, onSignupSuccess }) {
 
                     <form className="space-y-5" onSubmit={handleSubmit}>
                         <div>
-                            <label className="block text-sm font-medium text-white/70">Full Name</label>
+                            <label className="block text-sm font-medium text-white/70">Username</label>
                             <div className="mt-2 relative">
                                 <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                                     <User size={18} className="text-white/30" />
                                 </div>
                                 <input
-                                    name="name"
+                                    name="username"
                                     type="text"
                                     required
-                                    value={formData.name}
+                                    value={formData.username}
                                     onChange={handleChange}
                                     className="block w-full rounded-xl border border-white/10 bg-white/5 py-3 pl-11 pr-4 text-white shadow-sm placeholder:text-white/30 focus:border-violet-500 focus:ring-1 focus:ring-violet-500 sm:text-sm sm:leading-6 transition-all"
-                                    placeholder="Your Name"
+                                    placeholder="your_username"
                                 />
                             </div>
                         </div>

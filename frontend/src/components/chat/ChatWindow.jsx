@@ -144,6 +144,14 @@ export default function ChatWindow({ chatId: chatIdProp, userId, onBack }) {
         return () => fetchAbortRef.current?.abort();
     }, [userId, fetchChat]);
 
+    useEffect(() => {
+        if (!userId) return undefined;
+        const interval = setInterval(() => {
+            fetchChat();
+        }, 5000);
+        return () => clearInterval(interval);
+    }, [userId, fetchChat]);
+
     // WebSocket listener
     useEffect(() => {
         const handleWsMessage = (event) => {
@@ -155,13 +163,15 @@ export default function ChatWindow({ chatId: chatIdProp, userId, onBack }) {
 
                 const isThisChat =
                     (currentChatId && String(data.chat_id) === String(currentChatId)) ||
-                    msg.sender_id === userId ||
-                    msg.receiver_id === userId;
+                    Number(msg.sender_id) === Number(userId) ||
+                    Number(msg.receiver_id) === Number(userId);
 
                 if (!isThisChat) return;
 
                 if (!currentChatId && data.chat_id) {
                     chatIdRef.current = data.chat_id;
+                    fetchChat();
+                    return;
                 }
 
                 setMessages(prev => {
