@@ -917,7 +917,7 @@ export default function ChatWindow({ chatId: chatIdProp, userId, onBack }) {
                                     }}
                                     // BUG-07: unified pointer events handle both mouse (desktop) and touch (mobile)
                                     onPointerDown={(e) => {
-                                        if (isDeleted || message._optimistic) return;
+                                        if (isDeleted || message._optimistic || isEditing) return;
                                         if (e.pointerType === 'mouse' && e.button !== 0) return;
                                         e.currentTarget.setPointerCapture(e.pointerId);
                                         swipeRef.current = {
@@ -931,6 +931,7 @@ export default function ChatWindow({ chatId: chatIdProp, userId, onBack }) {
                                         };
                                     }}
                                     onPointerMove={(e) => {
+                                        if (isEditing) return;
                                         const ref = swipeRef.current;
                                         if (!ref.el || ref.msgId !== message.id) return;
                                         const dx = e.clientX - ref.startX;
@@ -947,6 +948,7 @@ export default function ChatWindow({ chatId: chatIdProp, userId, onBack }) {
                                         }
                                     }}
                                     onPointerUp={(e) => {
+                                        if (isEditing) return;
                                         const ref = swipeRef.current;
                                         if (!ref.el || ref.msgId !== message.id) return;
                                         const dx = e.clientX - ref.startX;
@@ -965,6 +967,7 @@ export default function ChatWindow({ chatId: chatIdProp, userId, onBack }) {
                                         swipeRef.current = { startX: 0, pointerId: null, el: null, iconEl: null, msgId: null, isOwn: false, done: false };
                                     }}
                                     onPointerCancel={() => {
+                                        if (isEditing) return;
                                         const ref = swipeRef.current;
                                         if (!ref.el) return;
                                         ref.el.style.transition = 'transform 0.3s ease';
@@ -1235,7 +1238,11 @@ export default function ChatWindow({ chatId: chatIdProp, userId, onBack }) {
                                             }}
                                         >
                                             {isEditing ? (
-                                                <div className="flex flex-col gap-2 min-w-[180px]">
+                                                <div
+                                                    className="flex flex-col gap-2 min-w-[180px]"
+                                                    onPointerDown={(e) => e.stopPropagation()}
+                                                    onClick={(e) => e.stopPropagation()}
+                                                >
                                                     <textarea
                                                         value={editDraft}
                                                         onChange={(e) => setEditDraft(e.target.value)}
@@ -1253,7 +1260,7 @@ export default function ChatWindow({ chatId: chatIdProp, userId, onBack }) {
                                                             else if (e.key === 'Escape') cancelEdit();
                                                         }}
                                                     />
-                                                    <div className="flex gap-2 justify-end">
+                                                    <div className="flex gap-2 justify-end" onPointerDown={(e) => e.stopPropagation()}>
                                                         <button onClick={cancelEdit} className="p-1.5 rounded-lg hover:opacity-80" aria-label="Cancel"><X size={13} /></button>
                                                         <button onClick={() => saveEdit(message)} className="p-1.5 rounded-lg hover:opacity-80" aria-label="Save"><Check size={13} /></button>
                                                     </div>
